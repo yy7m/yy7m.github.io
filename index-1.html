@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>لوحة الادمنية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0d0f;--bg2:#141417;--bg3:#1a1a1f;--bg4:#222228;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#f0f0f0;--text2:#888;--text3:#555;
+  --gold:#c9a84c;--gold2:#e8c96a;--green:#2ecc71;--red:#e74c3c;--blue:#3b82f6;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(201,168,76,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+.login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:200;background:var(--bg);padding:16px;}
+.login-screen.hidden{display:none;}
+.login-box{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:36px 28px;width:100%;max-width:340px;text-align:center;animation:slideUp 0.3s ease;}
+.login-icon{width:52px;height:52px;border-radius:14px;background:rgba(201,168,76,0.12);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px;}
+.login-title{font-size:18px;font-weight:700;margin-bottom:6px;}
+.login-sub{font-size:13px;color:var(--text2);margin-bottom:24px;}
+.login-error{font-size:12px;color:var(--red);margin-bottom:10px;min-height:18px;}
+.login-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'Cairo',sans-serif;font-size:14px;outline:none;margin-bottom:12px;text-align:center;letter-spacing:3px;transition:border-color 0.2s;}
+.login-input:focus{border-color:var(--gold);}
+.login-btn{width:100%;background:var(--gold);border:none;border-radius:8px;padding:11px;color:#1a1200;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px;}
+.login-btn:hover{background:var(--gold2);}
+.login-cancel{background:none;border:none;color:var(--text2);font-family:'Cairo',sans-serif;font-size:13px;cursor:pointer;text-decoration:underline;}
+
+.app{position:relative;z-index:1;display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh;}
+.sidebar-logo{padding:24px 18px 18px;border-bottom:1px solid var(--border);}
+.sidebar-logo .group-name{font-size:16px;font-weight:700;color:var(--gold2);}
+.sidebar-logo .group-sub{font-size:11px;color:var(--text3);margin-top:3px;}
+.sidebar-nav{padding:14px 10px;flex:1;display:flex;flex-direction:column;gap:4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--text2);transition:all 0.2s;border:1px solid transparent;}
+.nav-item:hover{background:var(--bg3);color:var(--text);}
+.nav-item.active{background:rgba(201,168,76,0.1);color:var(--gold2);border-color:rgba(201,168,76,0.2);}
+.nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+.sidebar-footer{padding:14px;border-top:1px solid var(--border);}
+.user-badge{display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg3);border-radius:8px;border:1px solid var(--border);}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#8b6914);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#1a1200;flex-shrink:0;}
+.avatar.guest{background:var(--bg4);color:var(--text3);}
+.user-info .uname{font-size:13px;font-weight:600;}
+.user-info .urole{font-size:11px;color:var(--gold);background:rgba(201,168,76,0.1);padding:1px 6px;border-radius:4px;display:inline-block;margin-top:2px;}
+.user-info .urole.guest-role{color:var(--text3);background:var(--bg4);}
+.login-trigger{width:100%;background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:9px;color:var(--gold2);font-family:'Cairo',sans-serif;font-size:13px;font-weight:600;cursor:pointer;margin-top:8px;}
+.login-trigger:hover{background:rgba(201,168,76,0.15);}
+.logout-btn{width:100%;background:none;border:1px solid var(--border);border-radius:8px;padding:7px;color:var(--text3);font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;margin-top:8px;}
+.logout-btn:hover{border-color:var(--red);color:var(--red);}
+
+.main{flex:1;padding:28px;overflow-y:auto;min-width:0;}
+.page{display:none;}.page.active{display:block;}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.page-title{font-size:20px;font-weight:700;}.page-title span{color:var(--gold2);}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;}
+.stat-label{font-size:12px;color:var(--text2);margin-bottom:8px;}
+.stat-value{font-size:24px;font-weight:700;}
+.stat-value.gold{color:var(--gold2);}.stat-value.green{color:var(--green);}.stat-value.red{color:var(--red);}
+.table-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:10px;}
+.table-title{font-size:14px;font-weight:600;}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 12px;}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-family:'Cairo',sans-serif;font-size:13px;width:130px;}
+.search-box input::placeholder{color:var(--text3);}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;min-width:520px;}
+thead tr{background:var(--bg3);}
+thead th{padding:11px 14px;text-align:right;font-size:12px;color:var(--text3);font-weight:500;white-space:nowrap;}
+tbody tr{border-top:1px solid var(--border);transition:background 0.15s;}
+tbody tr:hover{background:rgba(255,255,255,0.02);}
+td{padding:12px 14px;font-size:14px;vertical-align:middle;}
+.admin-cell{display:flex;align-items:center;gap:10px;}
+.rank-badge{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+.rank-1{background:rgba(201,168,76,0.2);color:var(--gold2);}
+.rank-2{background:rgba(180,180,180,0.15);color:#bbb;}
+.rank-3{background:rgba(180,100,50,0.15);color:#cd7f32;}
+.rank-other{background:var(--bg4);color:var(--text3);}
+.admin-avatar{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.admin-name{font-weight:600;font-size:14px;}.admin-user{font-size:12px;color:var(--text2);margin-top:1px;}
+.points-pos{font-weight:700;color:var(--green);}
+.points-neg{font-weight:700;color:var(--red);}
+.net-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:700;}
+.net-pos{background:rgba(46,204,113,0.1);color:var(--green);}
+.net-neg{background:rgba(231,76,60,0.1);color:var(--red);}
+.net-zero{background:var(--bg4);color:var(--text3);}
+.role-tag{display:inline-flex;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:600;}
+.role-owner{background:rgba(201,168,76,0.15);color:var(--gold2);}
+.role-admin{background:rgba(59,130,246,0.12);color:#60a5fa;}
+.role-mod{background:rgba(168,85,247,0.12);color:#c084fc;}
+.action-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:5px 12px;color:var(--text2);font-family:'Cairo',sans-serif;font-size:12px;cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+.action-btn:hover{border-color:var(--gold);color:var(--gold2);background:rgba(201,168,76,0.07);}
+.action-btn.danger:hover{border-color:var(--red);color:var(--red);background:rgba(231,76,60,0.07);}
+.progress-wrap{width:72px;}
+.progress-bar{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-top:4px;}
+.progress-fill{height:100%;border-radius:2px;background:var(--gold);}
+.btn-add{display:flex;align-items:center;gap:6px;background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.3);border-radius:8px;padding:8px 14px;color:var(--gold2);font-family:'Cairo',sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
+.btn-add:hover{background:rgba(201,168,76,0.18);}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:100;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:24px;width:100%;max-width:440px;animation:slideUp 0.25s ease;max-height:92vh;overflow-y:auto;}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:8px;}
+.modal-title .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex-shrink:0;}
+.field-group{margin-bottom:14px;}
+.field-label{font-size:12px;color:var(--text2);margin-bottom:6px;}
+.field-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:'Cairo',sans-serif;font-size:14px;outline:none;transition:border-color 0.2s;}
+.field-input:focus{border-color:var(--gold);}
+select.field-input option{background:var(--bg3);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end;}
+.btn-cancel{background:none;border:1px solid var(--border);border-radius:8px;padding:9px 18px;color:var(--text2);font-family:'Cairo',sans-serif;font-size:14px;cursor:pointer;}
+.btn-cancel:hover{color:var(--text);}
+.btn-save{background:var(--gold);border:none;border-radius:8px;padding:9px 22px;color:#1a1200;font-family:'Cairo',sans-serif;font-size:14px;font-weight:700;cursor:pointer;}
+.btn-save:hover{background:var(--gold2);}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+.section-lbl{font-size:11px;color:var(--gold);font-weight:700;margin-bottom:12px;letter-spacing:0.5px;}
+
+.log-item{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--border);flex-wrap:wrap;}
+.log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.log-dot.pos{background:var(--green);}.log-dot.neg{background:var(--red);}
+.log-text{flex:1;font-size:13px;min-width:130px;}.log-text strong{color:var(--text);}.log-text span{color:var(--text2);}
+.log-time{font-size:11px;color:var(--text3);}
+.log-change{font-size:13px;font-weight:700;min-width:36px;}
+.log-change.pos{color:var(--green);}.log-change.neg{color:var(--red);}
+.empty-state{text-align:center;padding:50px 20px;color:var(--text3);font-size:14px;}
+.admin-only{display:none;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:10px 22px;font-size:13px;font-weight:600;color:var(--text);z-index:999;transition:transform 0.3s ease;white-space:nowrap;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:var(--green);color:var(--green);}
+.toast.error{border-color:var(--red);color:var(--red);}
+
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);z-index:50;}
+.bottom-nav-inner{display:flex;}
+.bnav-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;cursor:pointer;color:var(--text3);flex:1;font-size:10px;transition:color 0.2s;}
+.bnav-item .bi{font-size:19px;line-height:1;}
+.bnav-item.active{color:var(--gold2);}
+
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .main{padding:16px 14px 82px;}
+  .bottom-nav{display:block;}
+  .stats-grid{grid-template-columns:1fr 1fr;gap:10px;}
+  .stats-grid .stat-card:last-child{grid-column:span 2;}
+  .field-row{grid-template-columns:1fr;}
+  .modal{padding:20px 16px;}
+}
+@media(max-width:400px){
+  .search-box input{width:90px;}
+  .page-header{flex-direction:column;align-items:flex-start;}
+}
+</style>
+</head>
+<body>
+
+<div class="login-screen hidden" id="login-screen">
+  <div class="login-box">
+    <div class="login-icon">🔐</div>
+    <div class="login-title">دخول الادمنية</div>
+    <div class="login-sub">أدخل الرمز للوصول</div>
+    <div class="login-error" id="login-error"></div>
+    <input class="login-input" type="password" id="login-pwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">دخول</button>
+    <button class="login-cancel" onclick="hideLogin()">إلغاء</button>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="group-name">⚡ مجموعة الكروب</div>
+      <div class="group-sub">لوحة إدارة الادمنية</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" id="snav-dashboard" onclick="showPage('dashboard')"><span class="nav-icon">◈</span><span>الرئيسية</span></div>
+      <div class="nav-item" id="snav-admins" onclick="showPage('admins')"><span class="nav-icon">◉</span><span>الادمنية</span></div>
+      <div class="nav-item" id="snav-log" onclick="showPage('log')"><span class="nav-icon">◷</span><span>سجل التعديلات</span></div>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="guest-badge">
+        <div class="user-badge" style="cursor:pointer" onclick="showLogin()">
+          <div class="avatar guest">؟</div>
+          <div class="user-info"><div class="uname">زائر</div><div class="urole guest-role">عرض فقط</div></div>
+        </div>
+        <button class="login-trigger" onclick="showLogin()">🔑 دخول الادمنية</button>
+      </div>
+      <div id="admin-badge" style="display:none">
+        <div class="user-badge">
+          <div class="avatar">م</div>
+          <div class="user-info"><div class="uname" id="logged-name">ادمن</div><div class="urole">ادمن موقع</div></div>
+        </div>
+        <button class="logout-btn" onclick="doLogout()">تسجيل الخروج</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- Dashboard -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header"><div class="page-title">لوحة <span>التحكم</span></div></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">إجمالي الادمنية</div><div class="stat-value gold" id="stat-total">0</div></div>
+        <div class="stat-card"><div class="stat-label">إجمالي الإيجابيات</div><div class="stat-value green" id="stat-pos">0</div></div>
+        <div class="stat-card"><div class="stat-label">إجمالي السلبيات</div><div class="stat-value red" id="stat-neg">0</div></div>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">🏆 أفضل ٣ ادمنية</div></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>الرتبة</th><th>الادمن</th><th>إيجابيات</th><th>سلبيات</th><th>الصافي</th></tr></thead><tbody id="top3-body"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admins -->
+    <div class="page" id="page-admins">
+      <div class="page-header">
+        <div class="page-title">إدارة <span>الادمنية</span></div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <div class="search-box"><span style="color:var(--text3)">⌕</span><input type="text" id="search-input" placeholder="بحث..." oninput="renderAdmins()"></div>
+          <button class="btn-add admin-only" onclick="openAddModal()">+ إضافة</button>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>الادمن</th><th>الدور</th><th>إيجابيات</th><th>سلبيات</th><th>الصافي</th><th>الأداء</th><th class="admin-only">إجراءات</th></tr></thead>
+            <tbody id="admins-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="page" id="page-log">
+      <div class="page-header">
+        <div class="page-title">سجل <span>التعديلات</span></div>
+        <button class="btn-cancel admin-only" onclick="clearLog()" style="font-size:12px;padding:6px 14px;border-radius:8px;">🗑 مسح</button>
+      </div>
+      <div class="table-card">
+        <div class="table-header"><div class="table-title">آخر العمليات</div></div>
+        <div id="log-list"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <div class="bnav-item active" id="bnav-dashboard" onclick="showPage('dashboard')"><span class="bi">◈</span><span>الرئيسية</span></div>
+    <div class="bnav-item" id="bnav-admins" onclick="showPage('admins')"><span class="bi">◉</span><span>الادمنية</span></div>
+    <div class="bnav-item" id="bnav-log" onclick="showPage('log')"><span class="bi">◷</span><span>السجل</span></div>
+    <div class="bnav-item" id="bnav-auth" onclick="handleAuthBtn()"><span class="bi" id="bnav-auth-icon">🔑</span><span id="bnav-auth-lbl">دخول</span></div>
+  </div>
+</nav>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title"><span class="dot"></span><span id="modal-title-text">إضافة ادمن</span></div>
+    <div class="section-lbl">المعلومات الأساسية</div>
+    <div class="field-group"><div class="field-label">الاسم الكامل</div><input class="field-input" id="edit-name" type="text" placeholder="اسم الادمن"></div>
+    <div class="field-group"><div class="field-label">اليوزر</div><input class="field-input" id="edit-user" type="text" placeholder="@username"></div>
+    <div class="field-group"><div class="field-label">الدور</div>
+      <select class="field-input" id="edit-role">
+        <option value="owner">مالك</option>
+        <option value="admin">ادمن</option>
+        <option value="mod">مشرف</option>
+      </select>
+    </div>
+    <div class="divider"></div>
+    <div class="section-lbl" id="pts-lbl">النقاط</div>
+    <div class="field-row">
+      <div class="field-group"><div class="field-label" id="label-pos">إيجابيات</div><input class="field-input" id="edit-pos" type="number" min="0" placeholder="0"></div>
+      <div class="field-group"><div class="field-label" id="label-neg">سلبيات</div><input class="field-input" id="edit-neg" type="number" min="0" placeholder="0"></div>
+    </div>
+    <div class="field-group"><div class="field-label">ملاحظات</div><input class="field-input" id="edit-notes" type="text" placeholder="ملاحظة اختيارية..."></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('edit-modal')">إلغاء</button>
+      <button class="btn-save" onclick="saveAdmin()">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const COLORS=['#c9a84c','#3b82f6','#8b5cf6','#ec4899','#f97316','#14b8a6','#06b6d4','#84cc16','#f59e0b','#ef4444'];
+const PASSWORDS=['ren2026','lebr2026','sasuke2026'];
+
+// Default data — only used if localStorage is empty
+const DEFAULT_ADMINS=[
+  {id:1,name:'أحمد سالم',user:'@ahmed_s',role:'owner',pos:28,neg:1,notes:'نشيط جداً',color:'#c9a84c'},
+  {id:2,name:'سارة محمد',user:'@sara_m',role:'admin',pos:22,neg:3,notes:'ممتازة',color:'#3b82f6'},
+  {id:3,name:'خالد علي',user:'@khalid_a',role:'admin',pos:18,neg:5,notes:'منتظم',color:'#8b5cf6'},
+  {id:4,name:'نورة فهد',user:'@noura_f',role:'mod',pos:15,neg:2,notes:'',color:'#ec4899'},
+  {id:5,name:'محمد عمر',user:'@m_omar',role:'mod',pos:10,neg:8,notes:'يحتاج تحسين',color:'#f97316'},
+];
+
+let admins=[];
+let logEntries=[];
+let editingId=null;
+let currentAdmin=null;
+
+// Load from localStorage
+function loadData(){
+  try{
+    const a=localStorage.getItem('kgp_admins');
+    const l=localStorage.getItem('kgp_log');
+    admins=a?JSON.parse(a):JSON.parse(JSON.stringify(DEFAULT_ADMINS));
+    logEntries=l?JSON.parse(l):[];
+  }catch(e){
+    admins=JSON.parse(JSON.stringify(DEFAULT_ADMINS));
+    logEntries=[];
+  }
+}
+function saveData(){
+  try{
+    localStorage.setItem('kgp_admins',JSON.stringify(admins));
+    localStorage.setItem('kgp_log',JSON.stringify(logEntries));
+  }catch(e){showToast('خطأ في الحفظ','error');}
+}
+
+loadData();
+
+// ===== AUTH =====
+function showLogin(){
+  document.getElementById('login-pwd').value='';
+  document.getElementById('login-error').textContent='';
+  document.getElementById('login-screen').classList.remove('hidden');
+  setTimeout(()=>document.getElementById('login-pwd').focus(),150);
+}
+function hideLogin(){document.getElementById('login-screen').classList.add('hidden');}
+function doLogin(){
+  const pwd=document.getElementById('login-pwd').value.trim();
+  if(PASSWORDS.includes(pwd)){
+    currentAdmin=pwd;
+    hideLogin();
+    applyAuthState();
+    showToast('تم الدخول ✓','success');
+  }else{
+    document.getElementById('login-error').textContent='الرمز غلط، حاول مرة ثانية';
+    document.getElementById('login-pwd').value='';
+    document.getElementById('login-pwd').focus();
+  }
+}
+function doLogout(){currentAdmin=null;applyAuthState();showToast('تم تسجيل الخروج');}
+function handleAuthBtn(){if(currentAdmin)doLogout();else showLogin();}
+
+function applyAuthState(){
+  const on=!!currentAdmin;
+  document.querySelectorAll('.admin-only').forEach(el=>el.style.display=on?'':'none');
+  document.getElementById('guest-badge').style.display=on?'none':'';
+  document.getElementById('admin-badge').style.display=on?'':'none';
+  if(on){
+    document.getElementById('logged-name').textContent=currentAdmin;
+    document.getElementById('bnav-auth-icon').textContent='🚪';
+    document.getElementById('bnav-auth-lbl').textContent='خروج';
+  }else{
+    document.getElementById('bnav-auth-icon').textContent='🔑';
+    document.getElementById('bnav-auth-lbl').textContent='دخول';
+  }
+  renderAdmins();
+}
+
+// ===== TOAST =====
+let toastTimer;
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+(type||'');
+  setTimeout(()=>t.classList.add('show'),10);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+// ===== HELPERS =====
+function getInitials(n){return(n||'').trim().split(' ').map(w=>w[0]).slice(0,2).join('')||'؟';}
+function getRoleTag(r){
+  const m={owner:['role-owner','مالك'],admin:['role-admin','ادمن'],mod:['role-mod','مشرف']};
+  const[c,l]=m[r]||['role-admin','ادمن'];
+  return`<span class="role-tag ${c}">${l}</span>`;
+}
+function getNet(a){return(a.pos||0)-(a.neg||0);}
+function getRankClass(i){return['rank-1','rank-2','rank-3'][i]||'rank-other';}
+
+// ===== RENDER =====
+function updateStats(){
+  document.getElementById('stat-total').textContent=admins.length;
+  document.getElementById('stat-pos').textContent=admins.reduce((s,a)=>s+(a.pos||0),0);
+  document.getElementById('stat-neg').textContent=admins.reduce((s,a)=>s+(a.neg||0),0);
+}
+function renderTop3(){
+  const sorted=admins.slice().sort((a,b)=>getNet(b)-getNet(a)).slice(0,3);
+  const tbody=document.getElementById('top3-body');
+  if(!sorted.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text3)">لا يوجد ادمنية</td></tr>';return;}
+  tbody.innerHTML=sorted.map((a,i)=>{
+    const net=getNet(a);
+    return`<tr>
+      <td><span class="rank-badge ${getRankClass(i)}">${i+1}</span></td>
+      <td><div class="admin-cell"><div class="admin-avatar" style="background:${a.color}22;color:${a.color}">${getInitials(a.name)}</div><div><div class="admin-name">${a.name}</div><div class="admin-user">${a.user}</div></div></div></td>
+      <td class="points-pos">+${a.pos||0}</td>
+      <td class="points-neg">-${a.neg||0}</td>
+      <td><span class="net-badge ${net>0?'net-pos':net<0?'net-neg':'net-zero'}">${net>0?'+':''}${net}</span></td>
+    </tr>`;
+  }).join('');
+}
+function renderAdmins(){
+  const q=(document.getElementById('search-input').value||'').toLowerCase();
+  const filtered=admins.filter(a=>(a.name||'').toLowerCase().includes(q)||(a.user||'').toLowerCase().includes(q));
+  const tbody=document.getElementById('admins-body');
+  const isAdmin=!!currentAdmin;
+  if(!filtered.length){tbody.innerHTML=`<tr><td colspan="${isAdmin?8:7}" style="text-align:center;padding:40px;color:var(--text3)">لا توجد نتائج</td></tr>`;return;}
+  const maxPos=Math.max(...admins.map(a=>a.pos||0),1);
+  tbody.innerHTML=filtered.map((a,i)=>{
+    const net=getNet(a);const pct=Math.round(((a.pos||0)/maxPos)*100);
+    return`<tr>
+      <td style="color:var(--text3);font-size:13px">${i+1}</td>
+      <td><div class="admin-cell"><div class="admin-avatar" style="background:${a.color}22;color:${a.color}">${getInitials(a.name)}</div><div><div class="admin-name">${a.name}</div><div class="admin-user">${a.user}</div></div></div></td>
+      <td>${getRoleTag(a.role)}</td>
+      <td class="points-pos">+${a.pos||0}</td>
+      <td class="points-neg">-${a.neg||0}</td>
+      <td><span class="net-badge ${net>0?'net-pos':net<0?'net-neg':'net-zero'}">${net>0?'+':''}${net}</span></td>
+      <td><div class="progress-wrap"><div style="font-size:11px;color:var(--text3)">${pct}%</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div></div></td>
+      ${isAdmin?`<td><div style="display:flex;gap:6px"><button class="action-btn" onclick="openEditModal(${a.id})">تعديل</button><button class="action-btn danger" onclick="deleteAdmin(${a.id})">حذف</button></div></td>`:''}
+    </tr>`;
+  }).join('');
+}
+function renderLog(){
+  const el=document.getElementById('log-list');
+  if(!logEntries.length){el.innerHTML='<div class="empty-state">لا توجد تعديلات بعد</div>';return;}
+  el.innerHTML=logEntries.slice().reverse().map(l=>`
+    <div class="log-item">
+      <div class="log-dot ${l.type||'pos'}"></div>
+      <div class="log-text"><strong>${l.admin}</strong> <span>— ${l.field}: ${l.before} → ${l.after}</span></div>
+      <div class="log-change ${l.type||'pos'}">${(l.type==='neg'?'-':'+')}${typeof l.after==='number'&&typeof l.before==='number'?Math.abs(l.after-l.before):''}</div>
+      <div class="log-time">${l.time}</div>
+    </div>
+  `).join('');
+}
+function clearLog(){
+  if(!currentAdmin)return;
+  if(!confirm('مسح كل سجل التعديلات؟'))return;
+  logEntries=[];saveData();renderLog();showToast('تم مسح السجل','success');
+}
+
+// ===== NAVIGATION =====
+function showPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item,.bnav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  ['snav-','bnav-'].forEach(pfx=>{const el=document.getElementById(pfx+page);if(el)el.classList.add('active');});
+  if(page==='dashboard'){updateStats();renderTop3();}
+  if(page==='admins')renderAdmins();
+  if(page==='log')renderLog();
+}
+
+// ===== MODALS =====
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+
+function openAddModal(){
+  if(!currentAdmin)return;
+  editingId=null;
+  document.getElementById('modal-title-text').textContent='إضافة ادمن جديد';
+  document.getElementById('pts-lbl').textContent='النقاط الابتدائية';
+  document.getElementById('label-pos').textContent='إيجابيات';
+  document.getElementById('label-neg').textContent='سلبيات';
+  document.getElementById('edit-name').value='';
+  document.getElementById('edit-user').value='';
+  document.getElementById('edit-role').value='admin';
+  document.getElementById('edit-pos').value='0';
+  document.getElementById('edit-neg').value='0';
+  document.getElementById('edit-notes').value='';
+  document.getElementById('edit-modal').classList.add('show');
+  setTimeout(()=>document.getElementById('edit-name').focus(),100);
+}
+function openEditModal(id){
+  if(!currentAdmin)return;
+  const a=admins.find(x=>x.id===id);if(!a)return;
+  editingId=id;
+  document.getElementById('modal-title-text').textContent='تعديل: '+a.name;
+  document.getElementById('pts-lbl').textContent='تعديل النقاط';
+  document.getElementById('label-pos').textContent=`إيجابيات (الحالي: ${a.pos||0})`;
+  document.getElementById('label-neg').textContent=`سلبيات (الحالي: ${a.neg||0})`;
+  document.getElementById('edit-name').value=a.name||'';
+  document.getElementById('edit-user').value=a.user||'';
+  document.getElementById('edit-role').value=a.role||'admin';
+  document.getElementById('edit-pos').value='0';
+  document.getElementById('edit-neg').value='0';
+  document.getElementById('edit-notes').value=a.notes||'';
+  document.getElementById('edit-modal').classList.add('show');
+}
+function saveAdmin(){
+  if(!currentAdmin)return;
+  const name=document.getElementById('edit-name').value.trim();
+  const user=document.getElementById('edit-user').value.trim();
+  const role=document.getElementById('edit-role').value;
+  const addPos=parseInt(document.getElementById('edit-pos').value)||0;
+  const addNeg=parseInt(document.getElementById('edit-neg').value)||0;
+  const notes=document.getElementById('edit-notes').value.trim();
+  if(!name){showToast('أدخل الاسم أولاً','error');document.getElementById('edit-name').focus();return;}
+  const now=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  if(editingId){
+    const a=admins.find(x=>x.id===editingId);if(!a)return;
+    const newPos=(a.pos||0)+addPos;
+    const newNeg=(a.neg||0)+addNeg;
+    if(addPos>0)logEntries.push({admin:name,field:'إيجابيات',before:a.pos||0,after:newPos,type:'pos',time:now});
+    if(addNeg>0)logEntries.push({admin:name,field:'سلبيات',before:a.neg||0,after:newNeg,type:'neg',time:now});
+    if(a.name!==name)logEntries.push({admin:name,field:'الاسم',before:a.name,after:name,type:'pos',time:now});
+    Object.assign(a,{name,user,role,pos:newPos,neg:newNeg,notes});
+    showToast('تم تعديل '+name+' ✓','success');
+  }else{
+    const color=COLORS[admins.length%COLORS.length];
+    const id=Date.now();
+    admins.push({id,name,user,role,pos:addPos,neg:addNeg,notes,color});
+    logEntries.push({admin:name,field:'إضافة',before:'-',after:'جديد',type:'pos',time:now});
+    showToast('تم إضافة '+name+' ✓','success');
+  }
+  saveData();
+  closeModal('edit-modal');
+  renderAdmins();updateStats();renderTop3();
+}
+function deleteAdmin(id){
+  if(!currentAdmin)return;
+  const a=admins.find(x=>x.id===id);if(!a)return;
+  if(!confirm('تأكيد حذف '+a.name+'؟'))return;
+  const now=new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
+  logEntries.push({admin:a.name,field:'حذف',before:'موجود',after:'محذوف',type:'neg',time:now});
+  admins=admins.filter(x=>x.id!==id);
+  saveData();
+  renderAdmins();updateStats();renderTop3();
+  showToast('تم حذف '+a.name,'error');
+}
+
+document.getElementById('edit-modal').addEventListener('click',function(e){if(e.target===this)closeModal('edit-modal');});
+document.getElementById('login-screen').addEventListener('click',function(e){if(e.target===this)hideLogin();});
+
+applyAuthState();
+updateStats();renderTop3();renderAdmins();
+</script>
+</body>
+</html>
